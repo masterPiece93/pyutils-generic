@@ -115,6 +115,8 @@ class JsonDictValidator(metaclass=ValidatorMeta):
                     do_logging(log_msg, 'error')
                     raise self.SCHEMA_VIOLATION_EXCEPTION(log_msg)
                 else:
+                    if default_value is ...:
+                        continue
                     json_payload[key]=default_value
 
             value = json_payload[key]
