@@ -29,6 +29,13 @@ class MyValidator3(JsonDictValidator):
     def validate(self, json_payload: dict, logger=None, message_wrapper=None):
         super().validate(json_payload, logger=logger, message_wrapper=message_wrapper)
 
+class MyValidator4(JsonDictValidator):
+    VALIDATION_SPECIFICATION = {
+        'name': (True, str, ...),
+        'age': (True, int, ...),
+        'email': (False, str, ...),
+    }
+
 if __name__ == "__main__":
 
     print('\n','Test-1', 'Starting')
@@ -72,3 +79,17 @@ if __name__ == "__main__":
     else:
         print('Test-3', 'Validation succeeded')
         print('Test-3', 'resultant data:', test_payload3)
+
+    print('\n','Test-4', 'Starting')
+    try:
+        validator4 = MyValidator4()
+        test_payload4 = {
+            'name': 'Diana',
+            'age': 28,
+        }
+        validator4.validate(test_payload4)
+    except JsonDictValidator.SchemaViolation as e:
+        print('Test-4', f'Validation failed: \n\t{e}')
+    else:
+        print('Test-4', 'Validation succeeded')
+        print('Test-4', 'resultant data:', test_payload4)
