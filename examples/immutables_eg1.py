@@ -65,4 +65,12 @@ def run_demo() -> None:
 
 
 if __name__ == "__main__":
+    """
+    Why This Fits Real Projects
+        - Fail-fast contract checks: Invalid handlers (such as someone accidentally writing @staticmethod def handle(...) or forgetting handle) fail when the module loads rather than failing later when a specific event arrives in production.
+
+        - Protecting routing metadata: Locking EVENT_TYPE and MAX_RETRIES prevents accidental monkey-patching in tests or helper utilities from silently altering dispatch behavior.
+
+        - Instance state stays normal: Locking class attributes does not freeze instance attributes like self.mailer or per-instance counters, so stateful handlers still work naturally.
+    """
     run_demo()
