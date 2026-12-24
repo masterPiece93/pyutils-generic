@@ -6,130 +6,97 @@
 
 [![tests](https://github.com/masterPiece93/pyutils-generic/actions/workflows/tests.yml/badge.svg)](https://github.com/masterPiece93/pyutils-generic/actions/workflows/tests.yml) [![coverage](https://raw.githubusercontent.com/masterPiece93/pyutils-generic/badges/coverage.svg)](https://github.com/masterPiece93/pyutils-generic/actions/workflows/tests.yml) [![Pylint](https://github.com/masterPiece93/pyutils-generic/actions/workflows/pylint.yml/badge.svg)](https://github.com/masterPiece93/pyutils-generic/actions/workflows/pylint.yml) [![Upload Python Package](https://github.com/masterPiece93/pyutils-generic/actions/workflows/release.yml/badge.svg)](https://github.com/masterPiece93/pyutils-generic/actions/workflows/release.yml) ![PyPI - Types](https://img.shields.io/pypi/types/pyutils-generic?color=pink)
 
-<details>  
-  <summary><b>Installation</b></summary>    
+<details>
+  <summary><b>Installation</b></summary>
 
-### Methods of Installing Python Package directly from Git
-###### NOTE : you will be installing directly from GITHUB
+### From PyPI (Recommended)
 
-###### Table of Contents  
-[Installation Method 1](#method-1--with-symbolic-linking---e-)  
-
-[Installation Method 2](#method-2--direct-url)
-
-[Installation Method 3](#method-3--direct-url-with-tag-specification)
-
-
-#### Method 1 : with symbolic linking ( -e )
-
-- within requirements file :
-    ```txt
-    # requirements.txt
-    -e git+https://github.com/masterPiece93/pyutils_generic.git#egg=pyutils_generic
-    ```
-
-    ```sh
-    pip install -r requirements.txt
-    ```
-
-- direct
-    ```sh
-    pip install -e git+https://github.com/masterPiece93/pyutils_generic.git#egg=pyutils_generic
-    ```
-
-output of pip-freeze command :
-```
--e git+https://github.com/masterPiece93/pyutils_generic.git@7c8a56f4040e578b1dc3059a9cef321bca192cf8#egg=google_drive_examples
+```bash
+pip install pyutils-generic
 ```
 
-this value `7c8a56f4040e578b1dc3059a9cef321bca192cf8` in the above pip-freeze output , is the latest commit hash of the repository .
+### Direct from Git (Private / Development)
 
-> Note : if you are mentioning `-e` , it is mandatory to attach `#egg=<your-pkg-name>` in the url .
+> **Note:** Your badges link to `masterPiece93/pyutils-generic` (hyphen), while the URLs below use `pyutils_generic.git` (underscore). Confirm which repo slug is canonical before publishing. If the repository is private, authenticate with a Personal Access Token (PAT) or SSH key.
 
-[Usefulness of symbolic link](#benefits-of-using-symbolic-link)
+#### 1. Editable install (`-e`)
 
+Use this when actively developing alongside the package:
 
-#### Method 2 : direct url
-
-- within requirements file :
-    ```txt
-    # requirements.txt
-    git+https://github.com/masterPiece93/pyutils_generic.git
-    ```
-
-    ```sh
-    pip install -r requirements.txt
-    ```
-
-- direct
-    ```sh
-    pip install git+https://github.com/masterPiece93/pyutils_generic.git
-    ```
-
-output of freeze command :
-```
-pyutils_generic==1.0.0
+```bash
+pip install -e "git+https://github.com/masterPiece93/pyutils_generic.git#egg=pyutils_generic"
 ```
 
+Or in `requirements.txt`:
 
-#### Method 3 : direct url with Tag Specification
-
-- within requirements file :
-    ```txt
-    # requirements.txt
-    git+https://github.com/masterPiece93/pyutils_generic.git@v1.0.0
-    ```
-
-    ```sh
-    pip install -r requirements.txt
-    ```
-
-- direct
-    ```sh
-    pip install git+https://github.com/masterPiece93/pyutils_generic.git@v1.0.0
-    ```
-
-output of freeze command :
-```
-pyutils_generic==1.0.0
+```txt
+-e git+https://github.com/masterPiece93/pyutils_generic.git#egg=pyutils_generic
 ```
 
-NOTE : since this is a private repo , you need a use PAT for external usages .
+`pip freeze` will record the pinned commit (for example):
 
-##### Install in a Docker Container :
-we use Docker's `mount secrets` for this purpose 
-- Add following in your Dockerfile : 
+```text
+-e git+https://github.com/masterPiece93/pyutils_generic.git@<commit-sha>#egg=pyutils_generic
+```
 
-  ```Dockerfile
-  # Install git
-  RUN apt-get update && \
-      apt-get install -y git
-  
-  # secret retreival
-  RUN --mount=type=secret,id=api_key,target=/run/secrets/api_key_file \
-     API_KEY=$(cat /run/secrets/api_key_file) && \
-     pip install --no-cache-dir git+https://masterPiece93:$API_KEY@github.com/masterPiece93/pyutils_generic.git 
-  ```
+#### 2. Direct URL (latest branch)
 
-- Build docker command :
-  ```sh
-  # mounting build time secert
-  DOCKER_BUILDKIT=1 docker build --secret id=api_key,src=./PAT.txt -t datti:latest .
-  ```
+```bash
+pip install "git+https://github.com/masterPiece93/pyutils_generic.git"
+```
 
----
+Or in `requirements.txt`:
+
+```txt
+git+https://github.com/masterPiece93/pyutils_generic.git
+```
+
+#### 3. Direct URL pinned to a tag
+
+```bash
+pip install "git+https://github.com/masterPiece93/pyutils_generic.git@v0.2.0"
+```
+
+Or in `requirements.txt`:
+
+```txt
+git+https://github.com/masterPiece93/pyutils_generic.git@v0.2.0
+```
+
+### Docker (Private Repo via BuildKit Secret)
+
+```dockerfile
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN --mount=type=secret,id=api_key,target=/run/secrets/api_key_file \
+    API_KEY="$(cat /run/secrets/api_key_file)" && \
+    pip install --no-cache-dir "git+https://masterPiece93:${API_KEY}@github.com/masterPiece93/pyutils_generic.git@v0.2.0"
+```
+
+Build with:
+
+```bash
+DOCKER_BUILDKIT=1 docker build --secret id=api_key,src=./PAT.txt -t datti:latest .
+```
+
 </details>
 
 ---
 
-## Library Usage 
+## What's New in 0.2.0
 
-## .
+- **`pyutils_generic.immutables`**: Added `make_enforcer_meta` (parameterized metaclass factory), `@enforce_class` decorator (constructing a guarded class with `GuardedMeta` and re-binding descriptor `__set_name__` rather than mutating `cls.__class__`), and `ReadOnlyClassAttr` data descriptor for self-documenting, non-shadowable read-only class attributes with auto-detection.
+- **`pyutils_generic.typecheck`**: Added PEP 604 `X | Y` union support, generic container fallbacks (`list[T]`, `set[T]`, `tuple[...]`, `dict[K, V]`), `(bool, reason)` validator returns with 4-arg/3-arg `validator_exception` forwarding, `MissingFieldError`, fixed `TypeError`-subclass exception instantiation, Python 3.10+ `GenericAlias` `issubclass` guards, precomputed `@strict` dispatch, stricter `bool` vs `int` enforcement, expanded `test_typecheck.py`, and interleaved GC-isolated `benchmark_typecheck.py`.
+- **`pyutils_generic.schema`**: Fixed `ValidatorMeta.__new__` inheritance checks and precompiled `VALIDATION_SPECIFICATION` / `FORMATTERS` into `_COMPILED_SPEC` to reduce overhead on large, nested payloads.
+
+## Library Usage 
 
 ### elf
 
-This is a function when when applied on any conventional python function , returns a formulated callable function-object , which when called ,
-executes that conventional functions on specified inputs .
+This is a function when applied on any conventional python function, returns a formulated callable function-object, which when called, executes that conventional function on specified inputs.
 
 Usage :
 
@@ -151,7 +118,6 @@ def raises(func, exception_cls=None):
 at_index_delayed: elf = elf(at_index)([1, 2], 9)
 assert raises(at_index_delayed, IndexError)
 assert raises(at_index_delayed)
-
 ```
 
 Idea :
@@ -177,16 +143,13 @@ for i, args in enumerate(inputs):
 print(f_code_register)
 
 print("\n`sum` on input 2:\n\t", f_code_register[2]())
-
-# we kept stored the execution information - (...code(...arguments)) in a function-object
-# and we executed it as when needed , without the need of passing arguments
-
 ```
+
 ## pyutils_generic.immutables
 
 ### ReadOnlyDictWrapper
 
-This is a dict wrapper , used when you want to convert an already existing dict to a FINAL dict .
+This is a dict wrapper, used when you want to convert an already existing dict to a FINAL dict.
 
 Key Points :
 
@@ -197,22 +160,19 @@ Key Points :
 
 Drawbacks :
 
-- allows the value of keys to be mutables( list, dict etc ... )
+- allows the value of keys to be mutables (list, dict, etc.)
 
 Usage :
 
 ```python
 from pyutils_generic.immutables import ReadOnlyDictWrapper
 
-d = ReadOnlyDictWrapper({"a":2,"b":[1,2]})
+d = ReadOnlyDictWrapper({"a": 2, "b": [1, 2]})
 ```
-
-now 'd' will behave as a normal dict , but it's immutable now .
-
 
 ### imdict
 
-This is an alternative to `dict` .
+This is an alternative to `dict`.
 
 Key Points :
 
@@ -223,41 +183,82 @@ Key Points :
 
 Drawbacks :
 
-- allows the value of keys to be mutables( list, dict etc ... )
+- allows the value of keys to be mutables (list, dict, etc.)
 
 Usage :
 
 ```python
 from pyutils_generic.immutables import imdict
 
-d = imdict(a=2,b=[1,2])
+d = imdict(a=2, b=[1, 2])
 ```
 
 ### ReadOnlyMeta
 
-This is a meta class , used to convert any class into `Read Only` .
+Metaclass for read-only class attributes. Note that `ReadOnlyMeta` must inherit from `type` (not `object`), and for dynamic configurations or descriptor auto-detection you can use `make_enforcer_meta` instead.
+
+### make_enforcer_meta & @enforce_class (New in 0.2.0)
+
+Parameterized metaclass factory (`make_enforcer_meta`) and decorator (`@enforce_class`) for enforcing required instance methods (`required_instance_methods`, with `allow_inherited_methods` and `use_abc`), locking class attributes (`read_only_vars`), and blocking deletion (`block_delete`).
+
+- **`make_enforcer_meta`**: Builds a configured `type` or `abc.ABCMeta` subclass with a `_locked_attrs` snapshot and `_is_locked(...)` checks that auto-detect `ReadOnlyClassAttr` descriptors.
+- **`@enforce_class`**: Validates required instance methods and builds a new guarded class via `GuardedMeta(cls.__name__, cls.__bases__, namespace)` (avoiding `TypeError` from `cls.__class__ = ...` reassignment) while re-running `__set_name__` on descriptors.
+
+```python
+from pyutils_generic.immutables import ReadOnlyClassAttr, enforce_class, make_enforcer_meta
+
+WorkerMeta = make_enforcer_meta(
+    name="WorkerMeta",
+    required_instance_methods=("run",),
+    read_only_vars=(),  # Plain attrs stay mutable; ReadOnlyClassAttr attrs are auto-detected
+    allow_inherited_methods=True,
+    block_delete=True,
+)
+
+
+class SyncWorker(metaclass=WorkerMeta):
+    MAX_RETRIES = ReadOnlyClassAttr(3)
+    retry_delay = 1.0
+
+    def run(self, job_id: str) -> str:
+        return f"{job_id}:{self.MAX_RETRIES}:{self.retry_delay}"
+
+
+@enforce_class(required_instance_methods=("validate",))
+class PaymentValidator:
+    MAX_AMOUNT = ReadOnlyClassAttr(10_000)
+    SUPPORTED_CURRENCIES = ReadOnlyClassAttr(("USD", "EUR", "INR"))
+
+    def validate(self, amount: int, currency: str) -> bool:
+        return currency in self.SUPPORTED_CURRENCIES and 0 < amount <= self.MAX_AMOUNT
+```
+
+### ReadOnlyClassAttr (New in 0.2.0)
+
+Data descriptor (`__get__`, `__set__`, `__delete__`, `__set_name__`) for read-only class attributes. On its own, `PaymentValidator.MAX_AMOUNT = 1` can still overwrite the class dictionary entry because class-level assignment hits the metaclass's `__setattr__`; pairing it with `make_enforcer_meta` or `@enforce_class` blocks both class-level and instance-level writes/deletions.
+
+- **When it is worth using**: You want to prevent instance-level shadowing (`obj.ATTR = ...`) with an explicit `AttributeError` and keep read-only intent visible inline on each attribute.
+- **When it is not worth using**: Plain constants guarded by `read_only_vars` on `make_enforcer_meta` or `@enforce_class` (plus `Final` typing) are already sufficient.
+- **Rule of thumb**: Default to `make_enforcer_meta` or `@enforce_class` with `read_only_vars=(...)` for simple constants; add `ReadOnlyClassAttr` when instance-write blocking and inline opt-in matter.
 
 ## pyutils_generic.colored
 
 ### cprint
 
-This is an alternative to python-native print function , for printing coloured outputs on console/stdout .
+This is an alternative to python-native print function, for printing coloured outputs on console/stdout.
 
 Drawbacks :
 
-- only allows some limited (yet standars) colors .
-- converts entire output in one color ( which is obvious as it's made though ) .
-- does'nt allow bold with colors .
-- not much extra options .
+- only allows some limited (yet standard) colors.
+- converts entire output in one color.
+- does not allow bold with colors.
+- limited extra options.
 
 Usage :
 
 - [Refer : examples](./examples/printing_coloured.py)
 
 ```python
-"""
-Sample Usage
-"""
 from pyutils_generic.printing import cprint
 
 cprint("This is a blue message.").style(Palette.BLUE)
@@ -271,11 +272,7 @@ cprint("This is a heading \n\n").style(B=True, U=True)
 
 ### @strict
 
-This is an argument checking decorator . It's sole purpose is to check typehints in function arguments .
-
-Drawbacks :
-
--
+Argument checking decorator with precomputed positional/keyword parameter maps, type hints, and return-type validation in `0.2.0` to avoid per-call `inspect.Signature.bind` overhead. Also fixes keyword-argument validation, unexpected keyword rejection, and positional argument count checks.
 
 Usage :
 
@@ -285,39 +282,25 @@ from pyutils_generic.typecheck import strict
 
 @strict
 def sum(a: int, b: int) -> int:
-    return a+b
+    return a + b
 
-print(sum(1,3.8)) # <- will raise ArgumentTypeError
 
+print(sum(1, 3.8))  # raises type error
 ```
 
 ### TypeCheck
 
-This is a base class for defining a Schema dataclass .
+Base class for defining schema dataclasses with precomputed/inherited schema metadata (`_finalize_typecheck_schema`), PEP 604 `X | Y` union support, generic container fallbacks (`list[T]`, `set[T]`, `tuple[T, ...]`, fixed-length `tuple[T1, T2, ...]`, `dict[K, V]` after `registry` lookups), Python 3.10+ `GenericAlias` `issubclass` guards, stricter `bool` vs `int` rejection (including in unions), `(bool, reason)` validator returns, and `MissingFieldError` (with `missing_fields`) for omitted required fields.
 
-- Defining a schema made easy with `TypeCheck` .
-- It just a simple python dataclass . your dataclass will simply inherit `TypeCheck` class to make it a schema .
-- The annotations mentioned on the dataclass will be typechecked .
-- you can even write validators for each dataclass field you have mentioned .
+Note: Only callable `*_validator` attributes are registered; non-callable attributes (such as lists or tuples) are ignored.
 
 Usage :
 
-- **How to specify Field**
-  
-  Field : `<field_name>:<type>`
-  > NOTE : it is just like a simple python `dataclass`
-
-- **How to specify Field Validator** :
-
-  Field Validator : `<field_name>._validator = callable -> bool`
-
 ```python
-
-# A basic example of sample usage
-
+import dataclasses
 from pyutils_generic.printing import cprint
 from pyutils_generic.typecheck import TypeCheck, strict
-import dataclasses
+
 
 @dataclasses.dataclass(frozen=True)
 class User(TypeCheck):
@@ -325,563 +308,156 @@ class User(TypeCheck):
     age: int
     contacts: tuple = (...,)
 
-    # Field Validators :
-    name_validator = lambda value: value.islower()
-    contacts_validator = lambda value: all([v.isdigit() and len(v) == 10 for v in value])
-    
-    # User Defined Methods :
+    name_validator = staticmethod(lambda value: value.islower())
+    contacts_validator = staticmethod(
+        lambda value: (
+            True
+            if all(v.isdigit() and len(v) == 10 for v in value)
+            else (False, "each contact must be a 10-digit string")
+        )
+    )
+
     def max_contacts_validation(self) -> None:
         if len(self.contacts) > 3:
-            raise ValueError('user contact must have 10 digits')
+            raise ValueError("user contact must have 10 digits")
+
 
 @strict
 def print_user_info(user: list):
     validated_user = User(*user)
-    validated_user.max_contacts_validation() # a custom validation
-    cprint(f"""
+    validated_user.max_contacts_validation()
+    cprint(
+        f"""
         User : {validated_user.name} ( {validated_user.age} )
         Contacts : {",".join([f'*{a_contact}' for a_contact in validated_user.contacts])}
-        validated_user
-    """).bold()
-    
-```
-
-1.
-```python
-"""
-Custom Exception Handling Feature
-=================================
-
-you can define custom exception classes of your own , which
-when specified withing the schema classes , will be automatically
-used as callbacks to transfer ( raise Exception ) details about error to you .
-
-- Feature Specifications
-  you are provided with two class variables , namely :
-    - validator_exception
-    - type_exception
-  both accept only two type of values :
-    - :Callable
-    - :Exception subclasses
-  As both of these are used as callbacks , upon being called,
-  the object/function recieves *args , which are the details of error
-
-  Callback Args
-    - validator_exception
-      - name: str | field name on which the validation was applied
-      - value: Any | the value that was passed for that field
-      - validation_name: str | name of the validation, as registered in the schema
-    - type_exception
-      - name: str | field name on which the validation was applied
-      - current_type: type | the actual type of the value that is passed
-      - expected_type: type | the type that was specified for this field on the schema
-
-- How to Use Feature
-
-  # Method 1
-  @dataclasses.dataclass(frozen=True)
-  class YourSchema(TypeCheck):
-    # Fields
-    ...
-    # Validations
-    ...
-
-    # Exception
-    validator_exception = ValidationExceptionCls
-    type_exception = TypeExceptionCls
-
-    ...
-
-  # Method 2
-  @dataclasses.dataclass(frozen=True)
-  class YourSchema(TypeCheck):
-    # Fields
-    ...ReadOnlyMeta
-    # Validations
-    ...
-
-    # Exception
-    validator_exception = validation_exception_callback_fn
-    type_exception = type_exception_callback_fn
-
-    ...
-"""
-
-# Demonstrating Method 1
-
-# A Custom Exception cls for Handling Validations
-class ValidationFailed(Exception):
-
-    def __init__(self, name, value, validation_name):
-        self.name = name
-        self.value = value
-        self.validation_name = validation_name
-
-    __str__ = lambda self: f"Invalid value for field - `{self.name}`"
-
-# A Custom Exception cls for Handling Type Errors
-class TypeCheckFailed(Exception):
-
-    def __init__(self, name, current_type, expected_type):
-        self.name = name
-        self.current_type = current_type
-        self.expected_type = expected_type
-
-    __str__ = lambda self: f"Invalid Type for field - `{self.name}`, expected - `{self.expected_type}`, but got - `{self.current_type}`"
-
-@dataclass(frozen=True)
-class RequestBodySchema(TypeCheck):
-
-    username: str
-    firstname: str
-    lastname: str
-    email: str
-    created_by: int
-    age : Optional[int] = None
-
-    # Constants
-    MAX_AGE = 25
-    
-    # Field Validators
-    username_validator = lambda value: value.islower()
-    firstname_validator = lastname_validator = lambda value: ' ' not in value
-    age_validator = lambda value: value < RequestBodySchema.MAX_AGE if value else True
-
-    # Exceptions
-    validator_exception = ValidationFailed
-    type_exception = TypeCheckFailed
-
-# Driver Code
-if __name__ == '__main__':
-    # Place where you'll validate your data against the schema :
-
-    try:
-        data = {
-            "username": "anki8290",
-            "firstname": "ankit",
-            "lastname": "kumar",
-            "email": "ankit8290@gmail.com",
-            "created_by": 7,
-            "age": 24
-        }
-
-        validated_data = RequestBodySchema(**data)
-    except ValidationFailed as e: # < exception cls that your registered with schema
-        print(e.name, e.value, e.validator_name) # demonstrating the values that you get on the object
-    except TypeCheckFailed as e:  # < exception cls that your registered with schema
-        print(e.name, e.current_type, e.expected_type) # demonstrating the values that you get on the object
-```
-
-2.
-```python
-"""
-An Advanced Approach to Custom Exception Handling: Decorator Pattern
-=====================================================================
-
-This is an elegent ( yet advanced ) approach of handling the
-custom exceptions with schema .
-It uses a decorator based approach .
-"""
-
-def type_bad_request(name, current_type, expected_type):
-    raise BadRequest(
-        custom_message=f"Invalid {name}"
-    ,   code="TYPE"
-    )
-def validation_bad_request(name, value, validation_name):
-    __code__ = "VALIDATION"
-    if validation_name == 'view_validator':
-        __code__ = 'UNSUPPORTED-VIEW'
-    raise BadRequest(
-        custom_message=f"Invalid {name}"
-    ,   code=__code__
-    )
-
-def exception_callbacks(_type: Callable=None, _validation: Callable=None): # <-- move this to better location
-    """Rigister Exception Callbacks with TypeChecking Dataclass
-    Args:
-        _type (Callable, optional): callback for TypeError. Defaults to None.
-        _validation (Callable, optional): callback for ValidationError. Defaults to None.
     """
-    def _wrapper(cls):
-        setattr(cls, "validator_exception", _validation)
-        setattr(cls, "type_exception", _type)
-        return cls
-    return _wrapper
-@exception_callbacks(_type=type_bad_request, _validation=validation_bad_request)
-@dataclasses.dataclass(frozen=True)
-class QueryParams(TypeCheck):
-    view: str = 'month'
-    supported_views = {'month','week','week-detail'}
-    view_validator = lambda v: v.lower() in QueryParams.supported_views
+    ).bold()
 ```
 
-[refer this practical flask server codebase for live usage of `TypeCheck`](#)
+#### Custom Exception Handling
+
+Supports `validator_exception`, `type_exception`, and `missing_field_exception` as exception classes or callbacks (inherited across subclasses). In `0.2.0`:
+- `*_validator` callables can return either a `bool` or a `(bool, reason)` tuple. On failure, `Reason: <reason>` is appended to the fallback `ValueError` message.
+- Custom `validator_exception` handlers/callbacks receive `(field_name, value, validator_name, reason)` when `reason` is present, falling back to `(field_name, value, validator_name)` if the constructor/callback only accepts 3 arguments.
+- Custom exception classes that subclass `TypeError` are instantiated before raising so constructor-fallback handling does not swallow them.
 
 ### CoercedType
 
-This is a Base Class for defining a custom type object that have coercion rules specified with it .
+Base class for defining custom type objects with coercion rules (`0.2.0` rejects `bool` as `int` during coercion validation).
 
-Usage :
+### CustomType & Registering `typing.*` Typeguards
 
-```python
+Abstract base class and `registry` mappings for custom type guards.
 
-from pyutils_generic.typecheck import TypeCheck, strict, CoercedType
+### Python Version Compatibility Notes
 
-@dataclass(frozen=True)
-class Age(CoercedType):
-    value: int
-    coercion: dict = field(
-        default_factory=lambda: {
-            int: int,
-            float: int,
-            dict: lambda value: int(value["age"]),
-            str: int
-        }
-    )
-@dataclass(frozen=True)
-class User(TypeCheck):
-    name: str
-    age: Age
-    contacts: tuple = (...,)
-
-    # Field Validators :
-    name_validator = lambda value: value.islower()
-    contacts_validator = lambda value: all([v.isdigit() and len(v) == 10 for v in value])
-    
-    # User Defined Methods :
-    def max_contacts_validation(self) -> None:
-        if len(self.contacts) > 3:
-            raise ValueError('user contact must have 10 digits')
-
-@strict
-def print_user_info(user: list):
-    validated_user = User(*user)
-    validated_user.max_contacts_validation() # a custom validation
-    cprint(f"""
-        User : {validated_user.name} ( {validated_user.age.value} )
-        Contacts : {",".join([f'*{a_contact}' for a_contact in validated_user.contacts])}
-        validated_user
-    """).bold()
-
-print_user_info(["ankit",Age('89'),('9871241665',)])
-```
-
-### CustomType
-
-This is an Abstract Base Class for defining a type object that can be used as typehint in a [TypeCheck](#typecheck) schema .
-
-Usage :
-
-1. 
-```python
-# =========
-# Example 1
-# =========
-import dataclasses
-from pyutils_generic.typecheck import TypeCheck, registry, CustomType
-from typing import Any, List, Optional
-
-
-# a custom type of our own
-class IntList(CustomType):
-
-    @staticmethod
-    def guard(value: Any) -> bool:
-    """TypeGurad
-    This function will actually check if the value is a List of integers or not .
-    """
-    if isinstance(value, list) and all([isinstance(element, int) for element in value]):
-        return True
-    return False 
-
-# Schema
-@dataclasses.dataclass(frozen=True)
-class SampleSchema(TypeCheck):
-    """Sample Schema - for the testing purpose
-    """
-    data2: IntList
-    value1: Optional[IntList]
-    value2: str
-
-# demonstration 1:
-try:
-    data: dict = {
-        "data2": [1,2,3],
-        "value1": [2],
-        "value2": "2"
-    }
-    SampleSchema(**data)
-except Exception:
-    print("failed")
-else:
-    print("passed") # << this will be printed
-
-# ---
-
-# demonstration 2:
-try:
-    INCORRECT_VALUE = "3"
-    data: dict = {
-        "data2": [1,2,3],
-        "value1": [2, INCORRECT_VALUE],
-        "value2": "2"
-    }
-    SampleSchema(**data)
-except Exception:
-    print("failed") # << this will be printed
-else:
-    print("passed")
-
-# ---
-
-"""
-Explaination :
---------------
-
-* In first demonstration ,
-"passed" will be printed on console .
-
-* In second demonstration,
-"failed" will be printed on console , because
-a string value has been added to the data , which is
-annotated as `IntList` .
-"""
-```
-
-2.
-
-```python
-# ======================================
-# Example 2 : alternate way of Example 1
-# ======================================
-import dataclasses
-from pyutils_generic.typecheck import TypeCheck, registry, CustomType
-from typing import Any, List, Optional
-
-# a custom type of our own
-class IntList(CustomType): ...
-
-# seperately writing the guard ( this can be kept in a seperate file for re-use)
-def is_int_list(value: Any) -> bool:
-    """TypeGurad
-    This function will actually check if the value is a List of integers or not .
-    """
-    if isinstance(value, list) and all([isinstance(element, int) for element in value]):
-        return True
-    return False 
-
-if __name__ == "__main__":
-
-    # registering the guard function seperately onto the custum type
-    setattr(IntList, "guard", staticmethod(is_int_list))
-
-    # Schema
-    @dataclasses.dataclass(frozen=True)
-    class SampleSchema(TypeCheck):
-        """Sample Schema - for the testing purpose
-        """
-        data2: IntList
-        value1: Optional[IntList]
-        value2: str
-```
-
-### Registerng `typing.*` typeguards
-
-We can also register guard function for a specific  `typing.*` builtin type-hint .
-
-Usage :
-
-```python
-import dataclasses
-from pyutils_generic.typecheck import TypeCheck, registry, CustomType
-from typing import Any, List, Optional
-
-# a typeguard function for list of strings :
-def is_str_list(value: Any) -> bool:
-    """TypeGurad
-    This function will actually check if the value is a List of strings or not .
-    """
-    if isinstance(value, list) and all([isinstance(element, str) for element in value]):
-        return True
-    return False 
-# a typeguard function for list of ints :
-def is_int_list(value: Any) -> bool:
-    """TypeGurad
-    This function will actually check if the value is a List of integers or not .
-    """
-    if isinstance(value, list) and all([isinstance(element, int) for element in value]):
-        return True
-    return False 
-
-# main
-if __name__ == "__main__":
-    registry[List[str]]=is_str_list
-    registry[List[int]]=is_int_list
-    
-    # Schema
-    @dataclasses.dataclass(frozen=True)
-    class SampleSchema(TypeCheck):
-        """Sample Schema - for the testing purpose
-        """
-        data1: List[str]
-        data2: List[int]
-        value1: Optional[List[int]]
-        value2: str
-    
-    try:
-        SampleSchema(**{
-            "data1": ["a", "n", 1],
-            "data2": [1, 2, 3],
-            "value1": [1, 2, 3],
-            "value2": "ankit"
-        })
-    except Exception as e:
-        print(f"""
-        Exception From Demonstration 1:
-        {e}
-        """)
-    
-```
+- Tested across Python 3.10–3.12 in CI (with 3.13/3.14 compatibility verified for core `strict`, `TypeCheck`, and `CoercedType` flows; Python 3.9 was removed from the GitHub Actions matrix).
+- PEP 695 `type Alias = ...` (`TypeAliasType`) and newer typing forms (`Annotated`, `Unpack`, `Required`/`NotRequired`) are not yet special-cased in `_matches_type` unless registered in `registry`.
 
 ## pyutils_generic.schema
 
 ### JsonDictValidator
 
-This is a simple schema defination and validation helper , that aims to be readable and very intutive . It's sole purpose is to check a json type data payload .
+Lightweight schema validator for JSON/dict payloads. In `0.2.0`, `ValidatorMeta` fixes inherited `validate` checks and precompiles `VALIDATION_SPECIFICATION` and `FORMATTERS` into `_COMPILED_SPEC` (with `frozenset` allowed-key checks, early extra-key rejection, and no per-key `lambda` allocations) to improve throughput on large, nested dicts.
 
-Drawbacks :
-
-- it get's slower as the schema gets more nested and data to be validated becomes huge
-
-Pros :
-
-- the schema defined using this are very simple and basic ( for basic situations ) and very intutive so that all the expectations from the data to be validated are in a same structural format as the data itself would .
+For very deep nesting or high-volume streams where Python dict traversal is still a bottleneck, consider iterative stack-based traversal, precompiled field validators, or external decoders such as `msgspec` / `pydantic` v2.
 
 Usage :
 
 ```python
+from typing import ClassVar
 from pyutils_generic.schema import JsonDictValidator
 
 
-# ===============
-# main entrypoint
-# ===============
-# * demonstrates the usage of JsonDictValidator with IngestionMessage classes as an example
-if __name__ == '__main__':
-
-    # Defining a concrete implementation of JsonDictValidator for Ingestion Messages
-    class IngestionMessage(JsonDictValidator):
-        """A Simple Dict Validator for 
-        Ingestion Message Json Payload
-        """
-        VALIDATION_SPECIFICATION: ClassVar[dict] = {    # Required
-            # KEY       ( Req, type, default )
-            "eventId":  (True, str, None),
-            "username": (True, str, None),
-            "url":      (True, str, None),
-            "orgId":    (True, str, None),
-            "tenancy":  (True, str, None),
-            "orgName":  (True, dict, None, {
-                "max_length":   (False, int, 100),
-                "min_length":   (False, int, 0),
-                "pattern":      (False, str, r"^[a-zA-Z0-9_]+$")
-            }),
-            "user":    (True, list, None, [{
-                "first_name":   (True, str, None),
-                "age":          (True, int, None),
-                "email":        (False, str, ''),
-            }]),
-        }
-        ALLOWED_EXTRA_KEYS: ClassVar[bool] = False      # Optional
-        FORMATTERS: ClassVar[dict] = {                  # Optional
-            "url": lambda value: value.lstrip("/"),
-        }
-
-        def validate(self, json_payload: dict, message_id: str) -> None:
-            """Validate Ingestion Message"""
-            # logging handler
-            _logger = lambda msg, level: log.log(get_numeric_level(level), msg)
-            # message formulation
-            _message_wrapper = lambda log_msg: msg(log_msg, pubsub_message_id=message_id)
-            # using default schema validation
-            super().validate(json_payload, logger=_logger, message_wrapper=_message_wrapper)
-
-    # Testing the IngestionMessage Validator
-    try:
-        IngestionMessage.ALLOWED_EXTRA_KEYS=True
-    except AttributeError as e:
-        assert str(e) == "Cannot modify constant 'ALLOWED_EXTRA_KEYS' on ReadOnly Class IngestionMessage"
-    
-    # Sample Payload for Testing
-    data: dict = {
-            "eventId":  '(True, str, None)',
-            "username": '(True, str, None)',
-            "url":      '/(True, str, None)/',
-            "orgId":    '(True, str, None)',
-            "tenancy":  '(True, str, None)',
-            "orgName":  {
-                "max_length": 100,
+class IngestionMessage(JsonDictValidator):
+    VALIDATION_SPECIFICATION: ClassVar[dict] = {
+        "eventId": (True, str, None),
+        "username": (True, str, None),
+        "url": (True, str, None),
+        "orgId": (True, str, None),
+        "tenancy": (True, str, None),
+        "orgName": (
+            True,
+            dict,
+            None,
+            {
+                "max_length": (False, int, 100),
+                "min_length": (False, int, 0),
+                "pattern": (False, str, r"^[a-zA-Z0-9_]+$"),
             },
-            "user":    [
+        ),
+        "user": (
+            True,
+            list,
+            None,
+            [
                 {
-                    "first_name":   'ankit',
-                    "age":          33,
-                },
-                {
-                    "first_name":   'john_doe',
-                    "age":          28,
-                    "email":        'john@example.com',
+                    "first_name": (True, str, None),
+                    "age": (True, int, None),
+                    "email": (False, str, ""),
                 }
             ],
-            # "channel":  '(True, str, None)',
-            # "extra":    '(True, str, None)',
-        }
+        ),
+    }
+    ALLOWED_EXTRA_KEYS: ClassVar[bool] = False
+    FORMATTERS: ClassVar[dict] = {
+        "url": lambda value: value.lstrip("/"),
+    }
 
-    # Validating the Sample Payload
-    IngestionMessage().validate(
-        data, '187129034567124876'
-    )
-    print(data) # Prints the validated and formatted data
+    def validate(self, json_payload: dict, message_id: str) -> None:
+        super().validate(json_payload)
 ```
----------------
+
+---
 
 ## Local Development
 
+Setup :
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+
+pip install -e ".[dev]"
+```
+
 Executing Tests :
 ```shell
-python3 setup.py test
+python -m unittest discover -s pyutils_generic/tests -p 'test_*.py' -v
+```
 
-# it will execute all the tests listed in `pyutils_generic.tests/` folder 
+Benchmarking (`typecheck`) :
+```shell
+python -m pyutils_generic.tests.benchmark_typecheck
 ```
 
 Creating a Build :
-```shell
-python3 setup.py bdist_wheel
 
+> All packaging metadata now lives in `pyproject.toml` (PEP 517/621). `setup.py`
+> is kept only as a legacy shim (`setup()` with no args) — prefer `python -m build`
+> over `python setup.py bdist_wheel`.
+
+```shell
+pip install build
+python -m build
 ```
 
 Checking the correctness of a Build :
 ```shell
-check-wheel-contents <path-to-dist-folder>
+pip install check-wheel-contents twine
 
+check-wheel-contents dist/*.whl
+twine check dist/*
 ```
+
+> Verified: `python -m build` produces both wheel + sdist cleanly,
+> `check-wheel-contents` reports `OK`, and `twine check` reports `PASSED` for
+> both artifacts. The wheel includes the `py.typed` marker (PEP 561) and
+> correctly excludes the `pyutils_generic.tests` package.
 
 Coverage :
 
 ```bash
-# single test
-python3 -m coverage run -m unittest -v pyutils_generic.tests.test_dict_validator
-```
-```bash
-# all tests
 python3 -m coverage run -m unittest discover -s pyutils_generic/tests -p 'test_*.py'
-```
-```bash
-# coverage report
 python3 -m coverage report -m
-```
-```bash
-# browsable HTML report
 python3 -m coverage html   # -> htmlcov/index.html
 ```
