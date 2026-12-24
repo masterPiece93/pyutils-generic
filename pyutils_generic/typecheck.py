@@ -344,9 +344,6 @@ class TypeCheck(metaclass=_TypeCheckMeta):
                 return False
             return isinstance(value, field_type)
 
-        if inspect.isclass(field_type) and issubclass(field_type, CustomType):
-            return bool(field_type.guard(value))
-
         origin = get_origin(field_type)
         if origin in UNION_ORIGINS:
             return any(self._matches_type(value, member) for member in get_args(field_type))
@@ -356,6 +353,13 @@ class TypeCheck(metaclass=_TypeCheckMeta):
 
         if origin is not None and origin in registry:
             return bool(registry[origin](value))
+
+        if origin is None and inspect.isclass(field_type):
+            try:
+                if issubclass(field_type, CustomType):
+                    return bool(field_type.guard(value))
+            except TypeError:
+                pass
 
         if origin is list:
             if not isinstance(value, list):
@@ -393,8 +397,11 @@ class TypeCheck(metaclass=_TypeCheckMeta):
                 for k, v in value.items()
             )
 
-        if inspect.isclass(field_type):
-            return isinstance(value, field_type)
+        if origin is None and inspect.isclass(field_type):
+            try:
+                return isinstance(value, field_type)
+            except TypeError:
+                return False
 
         raise TypeError(f"The {field_type} is not a supported type.")
 
