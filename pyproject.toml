@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyutils_generic"
-version = "0.1.0"
+version = "0.2.0"
 authors = [
     {name = "Ankit Kumar", email = "ankit8290@gmail.com"},
 ]
@@ -40,7 +40,7 @@ classifiers = [
     "Topic :: Utilities",
     "Typing :: Typed",
 ]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
