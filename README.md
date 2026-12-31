@@ -54,13 +54,13 @@ git+https://github.com/masterPiece93/pyutils-generic.git
 #### 3. Direct URL pinned to a tag
 
 ```bash
-pip install "git+https://github.com/masterPiece93/pyutils-generic.git@v0.2.0"
+pip install "git+https://github.com/masterPiece93/pyutils-generic.git@v0.2.1"
 ```
 
 Or in `requirements.txt`:
 
 ```txt
-git+https://github.com/masterPiece93/pyutils-generic.git@v0.2.0
+git+https://github.com/masterPiece93/pyutils-generic.git@v0.2.1
 ```
 
 ### Docker (Private Repo via BuildKit Secret)
@@ -73,7 +73,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git \
 
 RUN --mount=type=secret,id=api_key,target=/run/secrets/api_key_file \
     API_KEY="$(cat /run/secrets/api_key_file)" && \
-    pip install --no-cache-dir "git+https://masterPiece93:${API_KEY}@github.com/masterPiece93/pyutils-generic.git@v0.2.0"
+    pip install --no-cache-dir "git+https://masterPiece93:${API_KEY}@github.com/masterPiece93/pyutils-generic.git@v0.2.1"
 ```
 
 Build with:
@@ -88,7 +88,7 @@ DOCKER_BUILDKIT=1 docker build --secret id=api_key,src=./PAT.txt -t myapp:latest
 
 ## What's New
 
-### Unreleased (0.2.1)
+### 0.2.1
 
 - **`pyutils_generic.immutables`**: `@enforce_class` decorator and `ReadOnlyClassAttr` descriptor (documented for 0.2.0 but not included in that release). `make_enforcer_meta` now keeps locks across subclasses and rejects inherited static/class methods as "required instance methods".
 - `pyutils_generic.__version__` now reports the installed version.

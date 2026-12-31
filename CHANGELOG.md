@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2027-01-01
+
 ### Added
 - `pyutils_generic.immutables`: `@enforce_class` decorator and `ReadOnlyClassAttr` descriptor. Both were listed under 0.2.0 but were not included in that release ([#46](https://github.com/masterPiece93/pyutils-generic/issues/46)). Compared with the original design, `enforce_class` also accepts `allow_inherited_methods` and `block_delete`, supports zero-argument `super()`, `__slots__`, ABC bases and frozen dataclasses, and no longer calls `__set_name__` twice.
 - `RELEASING.md` release checklist ([#52](https://github.com/masterPiece93/pyutils-generic/issues/52)).
@@ -15,7 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - CI coverage gate: coverage now measures package code only (previously test files were counted and modules no test imported were left out), includes branch coverage, and requires 100% (previously 80%). Configuration lives in `pyproject.toml`.
-- `pyutils_generic.immutables.make_enforcer_meta`: with `read_only_vars=None`, subclasses now inherit their bases' locks (`Child.LIMIT = ...` raises if a base locked `LIMIT`); a subclass may still redefine the name in its own class body. `ReadOnlyClassAttr` attributes inherited from a base are locked too. `_locked_attrs` itself can no longer be reassigned.
 
 ### Deprecated
 - `pyutils_generic.elf`: use `functools.partial` instead. Removal planned for 0.5.0 ([#51](https://github.com/masterPiece93/pyutils-generic/issues/51)).
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `pyutils_generic.__version__` reported `0.1.0`; it is now read from the installed distribution metadata ([#48](https://github.com/masterPiece93/pyutils-generic/issues/48)).
+- `make_enforcer_meta`: subclasses could reassign attributes locked by a base class (`Child.LIMIT = ...` succeeded even though the base locked `LIMIT`). Locks are now inherited, including `ReadOnlyClassAttr` attributes defined on a base; a subclass may still redefine the name in its own class body. `_locked_attrs` itself can no longer be reassigned.
 - `make_enforcer_meta`: an inherited `@staticmethod` or `@classmethod` (or a property) no longer satisfies a required *instance* method, and requirements are checked against the full inheritance chain.
 - `make_enforcer_meta`: class keyword arguments (`class C(Base, tag="x")`) are forwarded to `__init_subclass__` instead of raising `TypeError`.
 - `make_enforcer_meta`: a class rejected for a missing method no longer triggers its parents' `__init_subclass__`.
@@ -64,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `pyutils_generic.schema` — `JsonDictValidator` for lightweight JSON dict validation.
 - `py.typed` marker for PEP 561 typing support.
 
-[Unreleased]: https://github.com/masterPiece93/pyutils-generic/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/masterPiece93/pyutils-generic/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/masterPiece93/pyutils-generic/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/masterPiece93/pyutils-generic/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/masterPiece93/pyutils-generic/releases/tag/v0.1.0
