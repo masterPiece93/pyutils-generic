@@ -305,5 +305,36 @@ class TestIngestionMessageExample(unittest.TestCase):
             IngestionMessage().validate(data, "187129034567124876")
 
 
+
+class TestSpecificationErrors(unittest.TestCase):
+    """Invalid specifications are rejected when the class is defined."""
+
+    def test_specification_must_be_a_dict(self):
+        with self.assertRaisesRegex(TypeError, "VALIDATION_SPECIFICATION must be a dictionary"):
+            class Bad(JsonDictValidator):
+                VALIDATION_SPECIFICATION: ClassVar = [("name", (True, str, ...))]
+
+    def test_formatters_must_be_a_dict(self):
+        with self.assertRaisesRegex(TypeError, "FORMATTERS must be a dictionary"):
+            class Bad(JsonDictValidator):
+                FORMATTERS: ClassVar = [str.strip]
+
+    def test_spec_needs_three_or_four_elements(self):
+        for spec in ((True, str), (True, str, ..., None, None), "not-a-tuple"):
+            with self.subTest(spec=spec), self.assertRaisesRegex(ValueError, "expected 3 or 4 elements"):
+                class Bad(JsonDictValidator):
+                    VALIDATION_SPECIFICATION: ClassVar = {"name": spec}
+
+    def test_required_flag_must_be_bool(self):
+        with self.assertRaisesRegex(TypeError, "Required flag for key 'name' must be bool"):
+            class Bad(JsonDictValidator):
+                VALIDATION_SPECIFICATION: ClassVar = {"name": ("yes", str, ...)}
+
+    def test_nested_list_spec_needs_list_compatible_type(self):
+        with self.assertRaisesRegex(TypeError, "requires a list-compatible type"):
+            class Bad(JsonDictValidator):
+                VALIDATION_SPECIFICATION: ClassVar = {"items": (True, dict, ..., [{"id": (True, int, ...)}])}
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
