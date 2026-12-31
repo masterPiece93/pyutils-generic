@@ -50,9 +50,9 @@ class ValidationHandler:
 
     def __call__(self, name, value, validation_name ):
         
-        validation_id = validation_name.rstrip("_validator")
+        validation_id = validation_name.removesuffix("_validator")
         raise BadRequest(
-                custom_message=self.message.format(name),
+                custom_message=self.message.format(name=name),
                 errors=[f"{value} provided must be checked"],
                 code=getattr(self, self.schema_name)[validation_id]
             )
@@ -102,6 +102,10 @@ if __name__ == "__main__":
         "age": 25
     }
 
-    validated_data = RequestBodySchema(**data)
-
-    # exception will be caught by your global exception handler
+    # `age` (25) is not below MAX_AGE (25), so `age_validator` fails and the custom
+    # `validator_exception` raises BadRequest. In an API server, your global exception
+    # handler would turn it into a 400 response.
+    try:
+        validated_data = RequestBodySchema(**data)
+    except BadRequest as exc:
+        print(exc.http_status_code, exc.message, exc.code, exc.errors)

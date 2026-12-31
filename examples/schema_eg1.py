@@ -13,7 +13,7 @@ class MyValidator2(JsonDictValidator):
     VALIDATION_SPECIFICATION = {
         'name': (True, str, ...),
         'age': (True, int, ...),
-        'email': (False, str, None),
+        'email': (False, str, 'unknown@example.com'),  # optional, with a default
     }
 
     def validate(self, json_payload: dict, logger=None, message_wrapper=None):
@@ -47,9 +47,9 @@ if __name__ == "__main__":
         }
         validator.validate(test_payload)
     except JsonDictValidator.SchemaViolation as e:
-        print('Test-1', f'Validation succeeded with error: \n\t{e}')
+        print('Test-1', f'Validation failed as expected (missing `age`): \n\t{e}')
     else:
-        print('Test-1', 'Validation failed')
+        print('Test-1', 'Unexpected: validation succeeded')
 
     print('\n','Test-2', 'Starting')
     try:
@@ -61,9 +61,10 @@ if __name__ == "__main__":
         }
         validator2.validate(test_payload2)
     except JsonDictValidator.SchemaViolation as e:
-        print('Test-2', f'Validation succeeded with error: \n\t{e}')
+        print('Test-2', f'Validation failed: \n\t{e}')
     else:
-        print('Test-2', 'Validation failed')
+        print('Test-2', 'Validation succeeded')
+        print('Test-2', 'resultant data (default filled in):', test_payload2)
 
     print('\n','Test-3', 'Starting')
     try:

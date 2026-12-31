@@ -1,57 +1,81 @@
-# Read Only Class
+# Read-only classes: migrating from `ReadOnlyMeta` to `make_enforcer_meta`
 
-The older `ReadOnlyMeta` was supporting this fucntionality. But a similar ( rather better ) results can be aechieved by using `make_enforcer_meta` factory method .
+`ReadOnlyMeta` is deprecated. Use `make_enforcer_meta()` (or the `@enforce_class` decorator)
+instead. It covers the same use case and adds required-method checks, ABC support and
+`ReadOnlyClassAttr` detection.
 
-### Utilising `immutables.make_enforcer_meta` in place of `immutables.ReadOnlyMeta`
+> `ReadOnlyMeta` does not currently work as a metaclass: it doesn't inherit from `type`, so
+> `class X(metaclass=ReadOnlyMeta)` produces an instance rather than a class. This is tracked
+> in [#58](https://github.com/masterPiece93/pyutils-generic/issues/58).
 
-`make_enforcer_meta` already defaults `required_instance_methods=()` and `read_only_vars=None`, which locks all initial non-dunder attributes defined on the class at creation time. However, `ReadOnlyMeta` checks `if name in cls.__dict__:` dynamically inside `__setattr__`, whereas `make_enforcer_meta` snapshots `_locked_attrs` during `__new__`.
-
-**Using `make_enforcer_meta` Directly**
+## Drop-in replacement
 
 ```python
-ReadOnlyMeta = make_enforcer_meta(
-    name="ReadOnlyMeta",
-    required_instance_methods=(),
-    read_only_vars=None,  # Locks all initial class attrs defined in the class body
-)
+from pyutils_generic.immutables import make_enforcer_meta
+
+ReadOnly = make_enforcer_meta(name="ReadOnly")  # read_only_vars=None: lock every name in the class body
 
 
-class Xyz(metaclass=ReadOnlyMeta):
+class Settings(metaclass=ReadOnly):
     LIMIT = 10
 
     def run(self) -> int:
         return self.LIMIT
 
 
-# Xyz.LIMIT = 20 -> raises AttributeError
+try:
+    Settings.LIMIT = 20
+except AttributeError as exc:
+    print(exc)  # Cannot modify read-only attribute 'LIMIT' on 'Settings'.
 ```
-**Yes, with one subtle difference in how new attributes added *after* class creation are handled.**
 
-`make_enforcer_meta` already defaults `required_instance_methods=()` and `read_only_vars=None`, which locks all initial non-dunder attributes defined on the class at creation time. However, `ReadOnlyMeta` checks `if name in cls.__dict__:` dynamically inside `__setattr__`, whereas `make_enforcer_meta` snapshots `_locked_attrs` during `__new__`.
-
-### Using `make_enforcer_meta` Directly
+If the class already has a metaclass (for example it derives from `abc.ABC`), use the decorator:
 
 ```python
-ReadOnlyMeta = make_enforcer_meta(
-    name="ReadOnlyMeta",
-    required_instance_methods=(),
-    read_only_vars=None,  # Locks all initial class attrs defined in the class body
-)
+import abc
+from pyutils_generic.immutables import enforce_class
 
 
-class Xyz(metaclass=ReadOnlyMeta):
+class Base(abc.ABC):
+    @abc.abstractmethod
+    def run(self) -> int: ...
+
+
+@enforce_class()
+class Settings(Base):
     LIMIT = 10
 
     def run(self) -> int:
         return self.LIMIT
-
-
-# Xyz.LIMIT = 20 -> raises AttributeError
-
 ```
 
-- **Key Differences to Watch For**
+## Behaviour differences
 
-    * **Adding brand-new attributes later:** In `ReadOnlyMeta`, if you later execute `Xyz.NEW_VAR = 5`, `NEW_VAR` enters `Xyz.__dict__`—and if you assign to `Xyz.NEW_VAR` a *second* time (`Xyz.NEW_VAR = 6`), `ReadOnlyMeta` will block the second write. In `make_enforcer_meta`, `NEW_VAR` was not in `_locked_attrs` at class creation time, so it stays mutable unless explicitly listed in `read_only_vars`.
-    * **Methods are also locked by default:** Because `make_enforcer_meta` includes non-dunder items from `dct` when `read_only_vars=None`, monkey-patching a method like `Xyz.run = ...` is also blocked unless you pass explicit variable names via `read_only_vars=("LIMIT",)`.
-    * **Bug in your `ReadOnlyMeta` snippet:** Your `ReadOnlyMeta` inherits from `object` instead of `type` (`class ReadOnlyMeta(type):`). Without inheriting from `type`, Python raises a `TypeError` when you use `metaclass=ReadOnlyMeta`.
+| | `ReadOnlyMeta` (intended behaviour) | `make_enforcer_meta()` |
+|---|---|---|
+| What is locked | Any name already in the class `__dict__`, checked at assignment time | Names defined in the class body, recorded when the class is created (or only `read_only_vars`, if given) |
+| Names added after creation | Locked from their second assignment onwards | Stay mutable unless listed in `read_only_vars` |
+| Methods | Locked | Locked by default; pass `read_only_vars=("LIMIT", ...)` to lock only specific names |
+| Subclasses | Locks the subclass's own `__dict__` | Inherit the parent's locks; may redefine a name in their own class body |
+| `del Cls.NAME` | Allowed | Blocked (`block_delete=False` to allow) |
+| Instance writes (`obj.NAME = ...`) | Allowed (creates an instance attribute) | Allowed, unless the attribute is a `ReadOnlyClassAttr` |
+
+To lock only specific constants and leave everything else mutable:
+
+```python
+from pyutils_generic.immutables import make_enforcer_meta
+
+ConstantsMeta = make_enforcer_meta(name="ConstantsMeta", read_only_vars=("LIMIT", "TIMEOUT"))
+
+
+class Settings(metaclass=ConstantsMeta):
+    LIMIT = 10
+    TIMEOUT = 5.0
+    retries = 3  # still mutable
+
+
+Settings.retries = 5
+```
+
+For more detail, see the
+[class enforcement guide](class_enforcement_read_only_attributes_developer_guide.md).
