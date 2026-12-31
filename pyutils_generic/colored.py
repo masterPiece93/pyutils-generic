@@ -370,10 +370,9 @@ class cprint:
             return ""
         if isinstance(value, (Palette, Effects)):
             return value.value
+        # Palette includes every Effects member, so one lookup covers colours and effects.
         if isinstance(value, str) and value in Palette._member_map_:
             return Palette[value].value
-        if isinstance(value, str) and value in Effects._member_map_:
-            return Effects[value].value
         return str(value)
 
     def style(
@@ -469,7 +468,10 @@ def _run_demo() -> None:
 def _run_doctests(verbose: bool = False) -> int:
     """Run the module's doctests and return the number of failures."""
     import doctest
-    results = doctest.testmod(verbose=verbose)
+    import sys
+    # Test this module explicitly: a bare ``testmod()`` tests ``__main__``, which is only this
+    # module when the file is run as a script.
+    results = doctest.testmod(sys.modules[__name__], verbose=verbose)
     print(f"doctests: {results.attempted} run, {results.failed} failed")
     return results.failed
 

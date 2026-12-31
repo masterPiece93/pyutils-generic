@@ -7,13 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `pyutils_generic.immutables`: `@enforce_class` decorator and `ReadOnlyClassAttr` descriptor. Both were listed under 0.2.0 but were not included in that release ([#46](https://github.com/masterPiece93/pyutils-generic/issues/46)). Compared with the original design, `enforce_class` also accepts `allow_inherited_methods` and `block_delete`, supports zero-argument `super()`, `__slots__`, ABC bases and frozen dataclasses, and no longer calls `__set_name__` twice.
+- `RELEASING.md` release checklist ([#52](https://github.com/masterPiece93/pyutils-generic/issues/52)).
+- Python 3.13 and 3.14 classifiers; Python 3.14 added to the CI test matrix ([#49](https://github.com/masterPiece93/pyutils-generic/issues/49)).
+- Test suite: doctests in module docstrings now run with the unittest suite (and therefore in CI); unit tests for `pyutils_generic.colored`, which previously had none.
+
+### Changed
+- CI coverage gate: coverage now measures package code only (previously test files were counted and modules no test imported were left out), includes branch coverage, and requires 100% (previously 80%). Configuration lives in `pyproject.toml`.
+- `pyutils_generic.immutables.make_enforcer_meta`: with `read_only_vars=None`, subclasses now inherit their bases' locks (`Child.LIMIT = ...` raises if a base locked `LIMIT`); a subclass may still redefine the name in its own class body. `ReadOnlyClassAttr` attributes inherited from a base are locked too. `_locked_attrs` itself can no longer be reassigned.
+
+### Deprecated
+- `pyutils_generic.elf`: use `functools.partial` instead. Removal planned for 0.5.0 ([#51](https://github.com/masterPiece93/pyutils-generic/issues/51)).
+- `pyutils_generic.__all_builtin_types__`: use `pyutils_generic.typecheck.BUILTIN_TYPES`. Removal planned for 0.5.0.
+
+### Removed
+- Python 2 compatibility shim and the `__package__` override in `pyutils_generic/__init__.py`.
+- Python 3.9 classifier (the package has required Python 3.10+ since 0.2.0).
+
+### Fixed
+- `pyutils_generic.__version__` reported `0.1.0`; it is now read from the installed distribution metadata ([#48](https://github.com/masterPiece93/pyutils-generic/issues/48)).
+- `make_enforcer_meta`: an inherited `@staticmethod` or `@classmethod` (or a property) no longer satisfies a required *instance* method, and requirements are checked against the full inheritance chain.
+- `make_enforcer_meta`: class keyword arguments (`class C(Base, tag="x")`) are forwarded to `__init_subclass__` instead of raising `TypeError`.
+- `make_enforcer_meta`: a class rejected for a missing method no longer triggers its parents' `__init_subclass__`.
+- `pyutils_generic.colored`: `main(["--mode", "doctest"])` now tests the `colored` module itself; it previously tested whatever `__main__` was, so it only worked when the file was run as a script.
+- Documentation: removed the 0.2.0 changelog entry for `@schema_validator`, `FieldSpec` and `DictSchema`, which were never released ([#47](https://github.com/masterPiece93/pyutils-generic/issues/47)); fixed broken README snippets (`pyutils_generic.printing` imports, `.bold()`, the benchmark command) and examples (`immutables_eg1.py`, `schema_eg1.py`, `typecheck_schema_eg1.py`); rewrote `docs/read_only_class.md` as a migration guide; unified the repository URL ([#50](https://github.com/masterPiece93/pyutils-generic/issues/50)).
+
 ## [0.2.0] - 2026-12-24
 
 ### Added
 - `pyutils_generic.immutables`: Add `make_enforcer_meta` parameterized metaclass factory to dynamically enforce required instance methods (with optional `allow_inherited_methods` and `use_abc` support), read-only class attributes, and deletion blocking (`block_delete`).
-- `pyutils_generic.immutables`: Add `@enforce_class` decorator to enforce required instance methods and lock class attributes without risking metaclass conflicts with existing base classes.
-- `pyutils_generic.immutables`: Add `ReadOnlyClassAttr` data descriptor for self-documenting, read-only class attributes that block both instance-level shadowing and deletion (auto-detected by `make_enforcer_meta` and `enforce_class`).
-- `pyutils_generic.schema`: Add alternative declarative validation flavors and patterns for large, deeply nested payloads, including `@schema_validator` / `__init_subclass__` hooks, descriptor-based `FieldSpec` / `DictSchema` schemas, iterative stack-based traversal, compiled per-field validators, and `msgspec` / `pydantic` v2 integration guidance.
 - `pyutils_generic.typecheck`: Support `(bool, reason)` return values from `*_validator` callables, appending `Reason: <reason>` to fallback `ValueError` messages and forwarding `reason` to 4-arg custom `validator_exception` handlers/callbacks (with fallback to 3-arg constructors).
 - `pyutils_generic.typecheck`: Add `MissingFieldError` with `missing_fields` metadata for omitted required dataclass fields.
 - `pyutils_generic.typecheck`: Add generic container fallbacks in `TypeCheck._matches_type` for `list[T]`, `set[T]`, `tuple[T, ...]`, fixed-length `tuple[T1, T2, ...]`, and `dict[K, V]` after `registry` lookups.
@@ -29,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `pyutils_generic.schema`: Fix `ValidatorMeta.__new__` validation checks so subclasses inheriting `validate` are not rejected and callable checks work reliably across MRO hierarchies.
 - `pyutils_generic.typecheck`: Fix `@strict` keyword-argument validation, unexpected keyword rejection, and positional argument count checks.
-- `pyutils_generic.typecheck`: Fix custom exception raising so `TypeError` subclasses are instantiated before raising and not swallowed by constructor-fallback handling.
+- `pyutils_generic.typecheck`: Fix custom exception raising so `TypeError` subclasses are instantiated before raising and not swallowed by constructor-fallback handling. *(Incomplete: the 4-argument `reason` path still swallows them; see [#62](https://github.com/masterPiece93/pyutils-generic/issues/62).)*
 
 ## [0.1.0] - 2026-09-09
 

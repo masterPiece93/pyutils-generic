@@ -2,6 +2,8 @@
 Example usage of immutables.py
 """
 
+from typing import Any
+
 from pyutils_generic.immutables import make_enforcer_meta
 
 

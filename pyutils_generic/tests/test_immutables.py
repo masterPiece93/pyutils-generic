@@ -102,5 +102,12 @@ class TestImdict(unittest.TestCase):
         self.assertIn(d, {d: "value"})
 
 
+
+class TestReadOnlyDictWrapperStr(unittest.TestCase):
+
+    def test_str_shows_wrapped_dict(self):
+        self.assertEqual(str(ReadOnlyDictWrapper({"a": 1})), "{'a': 1}")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
