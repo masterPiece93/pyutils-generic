@@ -203,9 +203,7 @@ class _TypeCheckMeta(type):
             and value is not base_init
             and not getattr(value, "_typecheck_wrapped", False)
         ):
-            finalize = getattr(cls, "_finalize_typecheck_schema", None)
-            if callable(finalize):
-                finalize()
+            cls._finalize_typecheck_schema()  # type: ignore[attr-defined]
 
 
 @dataclasses.dataclass(frozen=True)

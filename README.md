@@ -17,50 +17,50 @@ pip install pyutils-generic
 
 ### Direct from Git (Private / Development)
 
-> **Note:** Your badges link to `masterPiece93/pyutils-generic` (hyphen), while the URLs below use `pyutils_generic.git` (underscore). Confirm which repo slug is canonical before publishing. If the repository is private, authenticate with a Personal Access Token (PAT) or SSH key.
+> **Note:** If you install from a private fork, authenticate with a Personal Access Token (PAT) or SSH key.
 
 #### 1. Editable install (`-e`)
 
 Use this when actively developing alongside the package:
 
 ```bash
-pip install -e "git+https://github.com/masterPiece93/pyutils_generic.git#egg=pyutils_generic"
+pip install -e "git+https://github.com/masterPiece93/pyutils-generic.git#egg=pyutils_generic"
 ```
 
 Or in `requirements.txt`:
 
 ```txt
--e git+https://github.com/masterPiece93/pyutils_generic.git#egg=pyutils_generic
+-e git+https://github.com/masterPiece93/pyutils-generic.git#egg=pyutils_generic
 ```
 
 `pip freeze` will record the pinned commit (for example):
 
 ```text
--e git+https://github.com/masterPiece93/pyutils_generic.git@<commit-sha>#egg=pyutils_generic
+-e git+https://github.com/masterPiece93/pyutils-generic.git@<commit-sha>#egg=pyutils_generic
 ```
 
 #### 2. Direct URL (latest branch)
 
 ```bash
-pip install "git+https://github.com/masterPiece93/pyutils_generic.git"
+pip install "git+https://github.com/masterPiece93/pyutils-generic.git"
 ```
 
 Or in `requirements.txt`:
 
 ```txt
-git+https://github.com/masterPiece93/pyutils_generic.git
+git+https://github.com/masterPiece93/pyutils-generic.git
 ```
 
 #### 3. Direct URL pinned to a tag
 
 ```bash
-pip install "git+https://github.com/masterPiece93/pyutils_generic.git@v0.2.0"
+pip install "git+https://github.com/masterPiece93/pyutils-generic.git@v0.2.1"
 ```
 
 Or in `requirements.txt`:
 
 ```txt
-git+https://github.com/masterPiece93/pyutils_generic.git@v0.2.0
+git+https://github.com/masterPiece93/pyutils-generic.git@v0.2.1
 ```
 
 ### Docker (Private Repo via BuildKit Secret)
@@ -73,28 +73,38 @@ RUN apt-get update && apt-get install -y --no-install-recommends git \
 
 RUN --mount=type=secret,id=api_key,target=/run/secrets/api_key_file \
     API_KEY="$(cat /run/secrets/api_key_file)" && \
-    pip install --no-cache-dir "git+https://masterPiece93:${API_KEY}@github.com/masterPiece93/pyutils_generic.git@v0.2.0"
+    pip install --no-cache-dir "git+https://masterPiece93:${API_KEY}@github.com/masterPiece93/pyutils-generic.git@v0.2.1"
 ```
 
 Build with:
 
 ```bash
-DOCKER_BUILDKIT=1 docker build --secret id=api_key,src=./PAT.txt -t datti:latest .
+DOCKER_BUILDKIT=1 docker build --secret id=api_key,src=./PAT.txt -t myapp:latest .
 ```
 
 </details>
 
 ---
 
-## What's New in 0.2.0
+## What's New
 
-- **`pyutils_generic.immutables`**: Added `make_enforcer_meta` (parameterized metaclass factory), `@enforce_class` decorator (constructing a guarded class with `GuardedMeta` and re-binding descriptor `__set_name__` rather than mutating `cls.__class__`), and `ReadOnlyClassAttr` data descriptor for self-documenting, non-shadowable read-only class attributes with auto-detection.
-- **`pyutils_generic.typecheck`**: Added PEP 604 `X | Y` union support, generic container fallbacks (`list[T]`, `set[T]`, `tuple[...]`, `dict[K, V]`), `(bool, reason)` validator returns with 4-arg/3-arg `validator_exception` forwarding, `MissingFieldError`, fixed `TypeError`-subclass exception instantiation, Python 3.10+ `GenericAlias` `issubclass` guards, precomputed `@strict` dispatch, stricter `bool` vs `int` enforcement, expanded `test_typecheck.py`, and interleaved GC-isolated `benchmark_typecheck.py`.
-- **`pyutils_generic.schema`**: Fixed `ValidatorMeta.__new__` inheritance checks and precompiled `VALIDATION_SPECIFICATION` / `FORMATTERS` into `_COMPILED_SPEC` to reduce overhead on large, nested payloads.
+### 0.2.1
+
+- **`pyutils_generic.immutables`**: `@enforce_class` decorator and `ReadOnlyClassAttr` descriptor (documented for 0.2.0 but not included in that release). `make_enforcer_meta` now keeps locks across subclasses and rejects inherited static/class methods as "required instance methods".
+- `pyutils_generic.__version__` now reports the installed version.
+- `elf` and `__all_builtin_types__` are deprecated.
+
+### 0.2.0
+
+- **`pyutils_generic.immutables`**: `make_enforcer_meta`, a metaclass factory that enforces required instance methods and read-only class attributes.
+- **`pyutils_generic.typecheck`**: PEP 604 `X | Y` unions, generic containers (`list[T]`, `set[T]`, `tuple[...]`, `dict[K, V]`), `(bool, reason)` validator results, `MissingFieldError`, faster `@strict` dispatch, and stricter `bool` vs `int` checks.
+- **`pyutils_generic.schema`**: fixed inherited `validate` checks; specs are precompiled for faster validation of large, nested payloads.
 
 ## Library Usage 
 
 ### elf
+
+> **Deprecated since 0.2.1**; it will be removed in 0.5.0. Use `functools.partial(func, *args)` instead, which behaves the same way.
 
 This is a function when applied on any conventional python function, returns a formulated callable function-object, which when called, executes that conventional function on specified inputs.
 
@@ -123,6 +133,9 @@ assert raises(at_index_delayed)
 Idea :
 
 ```python
+from pyutils_generic import elf
+
+
 def sum(a: int, b: int):
     return "{0} + {1} = {2}".format(a, b, a + b)
 
@@ -195,14 +208,17 @@ d = imdict(a=2, b=[1, 2])
 
 ### ReadOnlyMeta
 
-Metaclass for read-only class attributes. Note that `ReadOnlyMeta` must inherit from `type` (not `object`), and for dynamic configurations or descriptor auto-detection you can use `make_enforcer_meta` instead.
+> **Deprecated.** Use `make_enforcer_meta()` instead. See [docs/read_only_class.md](docs/read_only_class.md) for the migration. `ReadOnlyMeta` does not currently work as a metaclass ([#58](https://github.com/masterPiece93/pyutils-generic/issues/58)).
 
-### make_enforcer_meta & @enforce_class (New in 0.2.0)
+### make_enforcer_meta (0.2.0) & @enforce_class (0.2.1)
 
-Parameterized metaclass factory (`make_enforcer_meta`) and decorator (`@enforce_class`) for enforcing required instance methods (`required_instance_methods`, with `allow_inherited_methods` and `use_abc`), locking class attributes (`read_only_vars`), and blocking deletion (`block_delete`).
+Enforce required instance methods (`required_instance_methods`, `allow_inherited_methods`), lock class attributes against reassignment (`read_only_vars`) and deletion (`block_delete`).
 
-- **`make_enforcer_meta`**: Builds a configured `type` or `abc.ABCMeta` subclass with a `_locked_attrs` snapshot and `_is_locked(...)` checks that auto-detect `ReadOnlyClassAttr` descriptors.
-- **`@enforce_class`**: Validates required instance methods and builds a new guarded class via `GuardedMeta(cls.__name__, cls.__bases__, namespace)` (avoiding `TypeError` from `cls.__class__ = ...` reassignment) while re-running `__set_name__` on descriptors.
+- **`make_enforcer_meta(...)`** returns a metaclass (based on `type`, or `abc.ABCMeta` with `use_abc=True`). Use it for a family of classes sharing the same rules. Locks are inherited by subclasses.
+- **`@enforce_class(...)`** applies the same rules to a single class without declaring a metaclass, so it works with classes that already have one (e.g. ABCs). It returns a rebuilt class; apply it as the outermost decorator.
+- `ReadOnlyClassAttr` attributes are always locked, including ones inherited from a base class.
+
+See the [class enforcement guide](docs/class_enforcement_read_only_attributes_developer_guide.md) for details and caveats.
 
 ```python
 from pyutils_generic.immutables import ReadOnlyClassAttr, enforce_class, make_enforcer_meta
@@ -233,7 +249,7 @@ class PaymentValidator:
         return currency in self.SUPPORTED_CURRENCIES and 0 < amount <= self.MAX_AMOUNT
 ```
 
-### ReadOnlyClassAttr (New in 0.2.0)
+### ReadOnlyClassAttr (New in 0.2.1)
 
 Data descriptor (`__get__`, `__set__`, `__delete__`, `__set_name__`) for read-only class attributes. On its own, `PaymentValidator.MAX_AMOUNT = 1` can still overwrite the class dictionary entry because class-level assignment hits the metaclass's `__setattr__`; pairing it with `make_enforcer_meta` or `@enforce_class` blocks both class-level and instance-level writes/deletions.
 
@@ -245,23 +261,21 @@ Data descriptor (`__get__`, `__set__`, `__delete__`, `__set_name__`) for read-on
 
 ### cprint
 
-This is an alternative to python-native print function, for printing coloured outputs on console/stdout.
+A drop-in alternative to `print` for coloured, styled console output (foreground and background colours, bold, underline, italic and other ANSI effects).
 
-Drawbacks :
+Limitations :
 
-- only allows some limited (yet standard) colors.
-- converts entire output in one color.
-- does not allow bold with colors.
-- limited extra options.
+- The whole output of one call gets a single style.
+- Colour is always emitted; `NO_COLOR` and non-TTY output are not detected yet ([#70](https://github.com/masterPiece93/pyutils-generic/issues/70)).
 
 Usage :
 
 - [Refer : examples](./examples/printing_coloured.py)
 
 ```python
-from pyutils_generic.printing import cprint
+from pyutils_generic.colored import Palette, cprint
 
-cprint("This is a blue message.").style(Palette.BLUE)
+cprint("This is a blue message.").style(color=Palette.BLUE)
 cprint("Hello, World!").style(B=True)
 cprint("This is a heading \n\n").style(B=True, U=True)
 ```
@@ -281,11 +295,16 @@ from pyutils_generic.typecheck import strict
 
 
 @strict
-def sum(a: int, b: int) -> int:
+def add(a: int, b: int) -> int:
     return a + b
 
 
-print(sum(1, 3.8))  # raises type error
+print(add(1, 3))  # 4
+
+try:
+    add(1, 3.8)
+except TypeError as exc:  # ArgumentTypeError is a TypeError subclass
+    print(exc)
 ```
 
 ### TypeCheck
@@ -298,7 +317,7 @@ Usage :
 
 ```python
 import dataclasses
-from pyutils_generic.printing import cprint
+from pyutils_generic.colored import cprint
 from pyutils_generic.typecheck import TypeCheck, strict
 
 
@@ -331,7 +350,7 @@ def print_user_info(user: list):
         User : {validated_user.name} ( {validated_user.age} )
         Contacts : {",".join([f'*{a_contact}' for a_contact in validated_user.contacts])}
     """
-    ).bold()
+    ).style(B=True)
 ```
 
 #### Custom Exception Handling
@@ -339,7 +358,7 @@ def print_user_info(user: list):
 Supports `validator_exception`, `type_exception`, and `missing_field_exception` as exception classes or callbacks (inherited across subclasses). In `0.2.0`:
 - `*_validator` callables can return either a `bool` or a `(bool, reason)` tuple. On failure, `Reason: <reason>` is appended to the fallback `ValueError` message.
 - Custom `validator_exception` handlers/callbacks receive `(field_name, value, validator_name, reason)` when `reason` is present, falling back to `(field_name, value, validator_name)` if the constructor/callback only accepts 3 arguments.
-- Custom exception classes that subclass `TypeError` are instantiated before raising so constructor-fallback handling does not swallow them.
+- **Known issue ([#62](https://github.com/masterPiece93/pyutils-generic/issues/62)):** a `validator_exception` class that subclasses `TypeError` and takes the 4-argument form is currently swallowed and replaced by a constructor `TypeError`. Subclass `ValueError` (or another non-`TypeError` exception) until this is fixed.
 
 ### CoercedType
 
@@ -351,7 +370,7 @@ Abstract base class and `registry` mappings for custom type guards.
 
 ### Python Version Compatibility Notes
 
-- Tested across Python 3.10–3.12 in CI (with 3.13/3.14 compatibility verified for core `strict`, `TypeCheck`, and `CoercedType` flows; Python 3.9 was removed from the GitHub Actions matrix).
+- Tested on Python 3.10–3.14 in CI. Python 3.10 reached end-of-life in October 2026; support for it is planned to end in 0.3.0.
 - PEP 695 `type Alias = ...` (`TypeAliasType`) and newer typing forms (`Annotated`, `Unpack`, `Required`/`NotRequired`) are not yet special-cased in `_matches_type` unless registered in `registry`.
 
 ## pyutils_generic.schema
@@ -425,9 +444,11 @@ Executing Tests :
 python -m unittest discover -s pyutils_generic/tests -p 'test_*.py' -v
 ```
 
+This also runs the doctests embedded in module docstrings (see `pyutils_generic/tests/test_doctests.py`).
+
 Benchmarking (`typecheck`) :
 ```shell
-python -m pyutils_generic.tests.benchmark_typecheck
+python -m benchmarks.benchmark_typecheck
 ```
 
 Creating a Build :
@@ -456,8 +477,15 @@ twine check dist/*
 
 Coverage :
 
+The project requires **100% line and branch coverage** of package code. CI fails below that; the
+threshold and scope are configured in `pyproject.toml` under `[tool.coverage.*]`.
+
 ```bash
+pip install "coverage[toml]>=7"   # the [toml] extra is needed on Python 3.10 to read pyproject.toml
 python3 -m coverage run -m unittest discover -s pyutils_generic/tests -p 'test_*.py'
-python3 -m coverage report -m
-python3 -m coverage html   # -> htmlcov/index.html
+python3 -m coverage report        # fails if coverage is below 100%
+python3 -m coverage html          # -> htmlcov/index.html
 ```
+
+New code needs tests for every line and branch. For a branch that genuinely can't run, prefer
+removing it over excluding it.

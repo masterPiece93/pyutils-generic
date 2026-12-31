@@ -16,7 +16,7 @@ Covers:
 """
 import dataclasses
 import unittest
-from typing import Any, List, Optional, Union
+from typing import Any, Callable, Dict, Generic, List, Optional, Tuple, TypeVar, Union
 
 from pyutils_generic.typecheck import (
     ArgumentTypeError,
@@ -493,6 +493,249 @@ class TestCoercedType(unittest.TestCase):
 
         with self.assertRaises(CoercedType.CoersionError):
             ToInt(value=True, coercion={bool: bool})
+
+
+
+class TestTypeCheckContainerMismatches(unittest.TestCase):
+    """Generic containers reject values of the wrong container type; bare typing aliases accept any."""
+
+    def test_wrong_container_type_rejected(self):
+        @dataclasses.dataclass(frozen=True)
+        class Containers(TypeCheck):
+            items: list[int] = dataclasses.field(default_factory=list)
+            tags: set[str] = dataclasses.field(default_factory=set)
+            pair: tuple[int, ...] = ()
+            mapping: dict[str, int] = dataclasses.field(default_factory=dict)
+
+        Containers()  # defaults are valid
+        for field_name, wrong in (("items", (1,)), ("tags", ["a"]), ("pair", [1]), ("mapping", [("a", 1)])):
+            with self.subTest(field=field_name), self.assertRaises(TypeError):
+                Containers(**{field_name: wrong})
+
+    def test_bare_typing_aliases_accept_any_contents(self):
+        @dataclasses.dataclass(frozen=True)
+        class Bare(TypeCheck):
+            pair: Tuple
+            mapping: Dict
+
+        Bare((1, "a", None), {"k": object()})
+        with self.assertRaises(TypeError):
+            Bare([1], {})
+        with self.assertRaises(TypeError):
+            Bare((), [])
+
+
+class TestTypeCheckRegistryAndClassGuards(unittest.TestCase):
+
+    def test_registry_entry_for_generic_origin(self):
+        T = TypeVar("T")
+
+        class Box(Generic[T]):
+            def __init__(self, value):
+                self.value = value
+
+        registry[Box] = lambda value: isinstance(value, Box)
+        self.addCleanup(registry.pop, Box)
+
+        @dataclasses.dataclass(frozen=True)
+        class Holder(TypeCheck):
+            box: Box[int]  # `Box[int]` is not registered; its origin `Box` is
+
+        Holder(Box(1))
+        with self.assertRaises(TypeError):
+            Holder(1)
+
+    def test_custom_type_subclass_hook_raising_typeerror_is_tolerated(self):
+        # A user-defined CustomType whose __subclasshook__ raises TypeError must not
+        # break the CustomType check for unrelated classes.
+        class Target:
+            pass
+
+        class StrictHook(CustomType):  # pylint: disable=unused-variable
+            @staticmethod
+            def guard(value):
+                return False
+
+            @classmethod
+            def __subclasshook__(cls, subclass):
+                if subclass is Target:
+                    raise TypeError("cannot classify Target")
+                return NotImplemented
+
+        @dataclasses.dataclass(frozen=True)
+        class Holder(TypeCheck):
+            target: Target
+
+        Holder(Target())  # falls through to the plain isinstance check
+        with self.assertRaises(TypeError):
+            Holder(1)
+
+    def test_class_whose_isinstance_check_raises_is_a_mismatch(self):
+        class Picky(type):
+            def __instancecheck__(cls, instance):
+                raise TypeError("isinstance not supported")
+
+        class Opaque(metaclass=Picky):
+            pass
+
+        @dataclasses.dataclass(frozen=True)
+        class Holder(TypeCheck):
+            value: Opaque
+
+        Holder(Opaque())  # exact type match short-circuits __instancecheck__
+        with self.assertRaisesRegex(TypeError, "Schema Violation"):
+            Holder(1)
+
+    def test_unsupported_annotation_raises(self):
+        @dataclasses.dataclass(frozen=True)
+        class Holder(TypeCheck):
+            callback: Callable[[int], int]
+
+        with self.assertRaisesRegex(TypeError, "not a supported type"):
+            Holder(abs)
+
+
+class TestTypeCheckSchemaFinalisation(unittest.TestCase):
+
+    def test_unresolvable_annotation_falls_back_to_raw_annotations(self):
+        @dataclasses.dataclass(frozen=True)
+        class Forward(TypeCheck):
+            count: int
+            other: "UndefinedName"  # noqa: F821  # pylint: disable=undefined-variable
+
+        with self.assertRaisesRegex(TypeError, "Schema Violation"):
+            Forward("not-an-int", None)  # resolvable fields are still checked
+        with self.assertRaisesRegex(TypeError, "UndefinedName"):
+            Forward(1, None)  # the raw string annotation cannot be checked
+
+    def test_validator_without_matching_field_is_ignored(self):
+        @dataclasses.dataclass(frozen=True)
+        class User(TypeCheck):
+            name: str
+            nickname_validator = staticmethod(lambda value: False)  # no `nickname` field
+
+        self.assertEqual(User("ann").name, "ann")
+
+    def test_base_typecheck_can_be_instantiated(self):
+        self.assertIsInstance(TypeCheck(), TypeCheck)
+
+    def test_undecorated_subclass_is_finalised_on_first_instance(self):
+        class Plain(TypeCheck):  # not decorated with @dataclass: inherits TypeCheck.__init__
+            pass
+
+        self.assertIsInstance(Plain(), Plain)
+        self.assertEqual(Plain._schema_hints, {})
+
+    def test_field_without_init_and_default_is_skipped(self):
+        @dataclasses.dataclass(frozen=True)
+        class Lazy(TypeCheck):
+            count: int
+            computed: int = dataclasses.field(init=False)
+
+        obj = Lazy(1)
+        self.assertFalse(hasattr(obj, "computed"))
+
+    def test_missing_fields_reported_with_positional_arguments(self):
+        @dataclasses.dataclass(frozen=True)
+        class User(TypeCheck):
+            name: str
+            age: int
+            email: str
+
+        with self.assertRaises(MissingFieldError) as ctx:
+            User("ann")
+        self.assertEqual(ctx.exception.missing_fields, ["age", "email"])
+
+    def test_finalise_is_a_noop_for_non_dataclasses(self):
+        class NotADataclass:
+            pass
+
+        TypeCheck._finalize_typecheck_schema.__func__(NotADataclass)
+        self.assertFalse(hasattr(NotADataclass, "_schema_hints"))
+
+
+class TestStrictWithoutParameterAnnotations(unittest.TestCase):
+
+    def test_only_return_type_is_checked(self):
+        @strict
+        def echo(value) -> int:
+            return value
+
+        self.assertEqual(echo(3), 3)
+        self.assertEqual(echo(value=4), 4)
+        with self.assertRaises(ReturnTypeError):
+            echo("3")
+
+
+class TestValidatorResultNormalisation(unittest.TestCase):
+
+    def test_two_tuple_without_bool_first_item_is_a_plain_truthy_value(self):
+        # Only `(bool, reason)` is special. Any other 2-tuple is judged by its own truthiness,
+        # so a non-empty tuple passes even if its first item is falsy (documented behaviour).
+        @dataclasses.dataclass(frozen=True)
+        class Schema(TypeCheck):
+            age: int
+            age_validator = staticmethod(lambda value: (0, "first item is not a bool"))
+
+        self.assertEqual(Schema(1).age, 1)
+
+
+class TestTypeCheckExceptionHandlerFallbacks(unittest.TestCase):
+
+    def test_exception_class_with_single_message_argument(self):
+        class MessageOnly(Exception):
+            def __init__(self, message):
+                super().__init__(message)
+
+        @dataclasses.dataclass(frozen=True)
+        class Schema(TypeCheck):
+            count: int
+            type_exception = MessageOnly
+
+        with self.assertRaisesRegex(MessageOnly, "Schema Violation"):
+            Schema("x")
+
+    def test_three_argument_callable_used_when_reason_is_present(self):
+        class Rejected(ValueError):
+            pass
+
+        def on_failure(field_name, value, validator_name):
+            return Rejected(f"{field_name}={value} ({validator_name})")
+
+        @dataclasses.dataclass(frozen=True)
+        class Schema(TypeCheck):
+            age: int
+            validator_exception = on_failure
+            age_validator = staticmethod(lambda value: (value > 0, "must be positive"))
+
+        with self.assertRaisesRegex(Rejected, r"age=-1 \(age_validator\)"):
+            Schema(-1)
+
+    def test_four_argument_callable_receives_reason(self):
+        class Rejected(ValueError):
+            pass
+
+        def on_failure(field_name, value, validator_name, reason):
+            return Rejected(f"{field_name}: {reason}")
+
+        @dataclasses.dataclass(frozen=True)
+        class Schema(TypeCheck):
+            age: int
+            validator_exception = on_failure
+            age_validator = staticmethod(lambda value: (value > 0, "must be positive"))
+
+        with self.assertRaisesRegex(Rejected, "age: must be positive"):
+            Schema(-1)
+
+    def test_non_callable_handler_falls_back_to_default_exception(self):
+        @dataclasses.dataclass(frozen=True)
+        class Schema(TypeCheck):
+            age: int
+            validator_exception = "not a handler"
+            age_validator = staticmethod(lambda value: value > 0)
+
+        with self.assertRaisesRegex(ValueError, "age_validator"):
+            Schema(-1)
 
 
 if __name__ == "__main__":
